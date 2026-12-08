@@ -82,7 +82,7 @@ export function demoReducer(state: DemoState, action: DemoAction): DemoState {
       if (action.items.length === 0 || action.items.some((item) => !Number.isInteger(item.quantity) || item.quantity < 1)) return state;
       const canSell = action.items.every((item) => (state.products.find((product) => product.id === item.productId)?.stock ?? -1) >= item.quantity);
       if (!canSell) return state;
-      const movementRecords = action.items.map((item, index) => {
+      const movementRecords: Array<StockMovement | null> = action.items.map((item, index): StockMovement | null => {
         const product = state.products.find((candidate) => candidate.id === item.productId);
         const movementId = action.movementIds[index];
         if (!product || !movementId) return null;
