@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project decisions
+- Keep management data behind typed demo-service interfaces so a later REST API can replace the mock source without changing screens.
+- Use TanStack file-based routing for every page; do not add a competing router.
