@@ -1,6 +1,7 @@
-import { createContext, useContext, useReducer, type Dispatch, type ReactNode } from "react";
+import { createContext, useContext, useMemo, useReducer, type Dispatch, type ReactNode } from "react";
 
 import { initialDemoState, type DemoActivity, type DemoOrder, type DemoReservation, type DemoRole, type DemoSale, type DemoState, type DemoWorker, type Product, type ProductDraft, type ProductSubmission, type ReservationStatus, type StockMovement, type SubmissionStatus } from "./demo-data";
+import { createDemoService, type DemoService } from "./demo-service";
 
 export type DemoAction =
   | { type: "set-role"; role: DemoRole | null }
@@ -8,6 +9,7 @@ export type DemoAction =
   | { type: "update-product"; product: Product }
   | { type: "toggle-product"; productId: string }
   | { type: "submit-product"; submission: ProductSubmission }
+  | { type: "update-submission"; submission: ProductSubmission }
   | { type: "decide-submission"; submissionId: string; status: SubmissionStatus; productId: string; feedback?: string; actor: string; time: string }
   | { type: "adjust-stock"; productId: string; quantity: number; reason: string; user: string; time: string; movementType: StockMovement["type"]; movementId: string }
   | { type: "update-order"; orderId: string; status: DemoOrder["status"]; assignedTo?: string }
@@ -36,6 +38,8 @@ export function demoReducer(state: DemoState, action: DemoAction): DemoState {
         submissions: [action.submission, ...state.submissions],
         activities: addActivity(state.activities, { id: `ACT-${action.submission.id}`, title: "Product submitted for review", detail: `${action.submission.product.name} · ${action.submission.submittedBy}`, time: action.submission.submittedAt, kind: "product" }),
       };
+    case "update-submission":
+      return { ...state, submissions: state.submissions.map((item) => item.id === action.submission.id ? action.submission : item) };
     case "decide-submission": {
       const submission = state.submissions.find((item) => item.id === action.submissionId);
       if (!submission) return state;
@@ -121,14 +125,15 @@ export function demoReducer(state: DemoState, action: DemoAction): DemoState {
 
 interface DemoStoreValue {
   state: DemoState;
-  dispatch: Dispatch<DemoAction>;
+  service: DemoService;
 }
 
 const DemoStoreContext = createContext<DemoStoreValue | null>(null);
 
 export function DemoStoreProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(demoReducer, initialDemoState);
-  return <DemoStoreContext.Provider value={{ state, dispatch }}>{children}</DemoStoreContext.Provider>;
+  const service = useMemo(() => createDemoService(dispatch), [dispatch]);
+  return <DemoStoreContext.Provider value={{ state, service }}>{children}</DemoStoreContext.Provider>;
 }
 
 export function useDemoStore() {
